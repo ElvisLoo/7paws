@@ -5657,7 +5657,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-app"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "sevenpaws-audio",
  "sevenpaws-config",
@@ -5673,7 +5673,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-audio"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
@@ -5682,7 +5682,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-config"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "serde",
  "serde_json",
@@ -5692,11 +5692,11 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-core"
-version = "0.6.0"
+version = "0.6.5"
 
 [[package]]
 name = "sevenpaws-input"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "core-foundation 0.10.1",
  "windows 0.62.2",
@@ -5704,7 +5704,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-integrations"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "serde_json",
  "sevenpaws-config",
@@ -5713,7 +5713,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-platform"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "libc",
  "objc2 0.6.5",
@@ -5724,7 +5724,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-reminder"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "objc2 0.6.5",
  "objc2-foundation 0.3.2",
@@ -5733,7 +5733,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-render"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "bytemuck",
  "core-graphics 0.24.0",
@@ -5750,7 +5750,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-ui"
-version = "0.6.0"
+version = "0.6.5"
 dependencies = [
  "futures-lite",
  "gpui-kit",
@@ -5766,7 +5766,7 @@ dependencies = [
 
 [[package]]
 name = "sevenpaws-ui-protocol"
-version = "0.6.0"
+version = "0.6.5"
 
 [[package]]
 name = "sha1_smol"
