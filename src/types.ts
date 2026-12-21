@@ -43,6 +43,7 @@ export interface AppSettings {
   showStatusBubble: boolean;
   typingStatsEnabled: boolean;
   keyboardLayout: "65" | "104" | "98";
+  language: "auto" | "en" | "zh-CN" | "zh-TW";
   captureBackground: "green" | "blue" | "magenta";
   streamGreenScreen: boolean;
   showTrayIcon: boolean;

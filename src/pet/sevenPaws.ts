@@ -1,8 +1,9 @@
 import { invoke } from "@tauri-apps/api/core";
 import type { AppSettings, CatInput, CustomCat, PawSide } from "../types";
-import { catAudio } from "../audio";
+import { catAudio, CatHandoffAudio } from "../audio";
 import { buildCoatPalette, type CoatPalette } from "./catPalette";
 import { describePetState } from "./statusLabels";
+import { COATS } from "./coats";
 
 type Region = [number, number, number, number];
 
@@ -11,6 +12,7 @@ interface RefCatApi {
   tap(side: "Left" | "Right"): void;
   setOptions(options: Record<string, unknown>): void;
   setCustomCoat(coat: CoatPalette): void;
+  switchCoat(id: string, palette?: CoatPalette): void;
   mouseMoved(): void;
   mouseWheel(delta: number): void;
   clear(): void;
@@ -32,7 +34,7 @@ declare global {
   interface Window {
     createCat?: (
       host: HTMLElement,
-      options?: { coat?: string; sleepMinutes?: number; idleActions?: boolean; pixelRatio?: number; win7Capture?: boolean; manualRender?: boolean; onError?: (message: string) => void; onDebug?: (message: string) => void },
+      options?: { coat?: string; sleepMinutes?: number; idleActions?: boolean; pixelRatio?: number; win7Capture?: boolean; manualRender?: boolean; onError?: (message: string) => void; onDebug?: (message: string) => void; onHandoffSound?: () => Promise<void> | void },
     ) => RefCatApi | null;
   }
 }
@@ -75,10 +77,12 @@ export class SevenPawsPet {
   private readonly onRegions: ((regions: Region[]) => void) | undefined;
   private settings: AppSettings;
   private cats: CustomCat[];
+  private appliedCoat: string | undefined;
   private layout: "65" | "104" | "98";
   private keys = new Set<string>();
   private buttons = new Set<string>();
   private purrTimer = 0;
+  private handoffAudio: CatHandoffAudio | null = null;
   private smoothX = 0.5;
   private smoothY = 0.5;
   private lastCursorAt = 0;
@@ -116,10 +120,12 @@ export class SevenPawsPet {
       manualRender: win7Mode,
       onError: win7Mode ? (message) => this.logDebug(`webgl:${message}`) : undefined,
       onDebug: win7Mode ? (message) => this.logDebug(message) : undefined,
+      onHandoffSound: () => this.handoffAudio?.play(),
     });
     if (!api) throw new Error("Reference cat renderer failed to start");
     assertRendererApi(api);
     this.api = api;
+    if (audioEnabled) this.handoffAudio = new CatHandoffAudio();
     this.host = host;
     this.settings = settings;
     this.cats = cats;
@@ -295,6 +301,7 @@ export class SevenPawsPet {
     this.api.setAfterRender(null);
     window.clearInterval(this.purrTimer);
     this.api.destroy();
+    this.handoffAudio?.destroy();
   }
 
   private presentFrame() {
@@ -345,9 +352,22 @@ export class SevenPawsPet {
       idleActions: settings.idleActions,
       showKeyLabels: settings.showKeyLabels,
     };
-    const activeCat = this.cats.find((c) => c.id === settings.coat);
-    if (!activeCat) options.coat = settings.coat;
     this.api.setOptions(options);
-    if (activeCat) this.api.setCustomCoat(buildCoatPalette(activeCat));
+
+    const activeCat = this.cats.find((c) => c.id === settings.coat);
+    // A newly created cat's settings event can arrive before its palette.
+    if (!activeCat && !COATS.some((c) => c.id === settings.coat)) return;
+    const palette = activeCat ? buildCoatPalette(activeCat) : undefined;
+    if (this.appliedCoat === undefined) {
+      if (palette) this.api.setCustomCoat(palette);
+      else this.api.setOptions({ coat: settings.coat });
+    } else if (this.appliedCoat !== settings.coat) {
+      this.handoffAudio?.preload();
+      this.api.switchCoat(settings.coat, palette);
+      this.refreshHitRegions();
+    } else if (palette) {
+      this.api.setCustomCoat(palette);
+    }
+    this.appliedCoat = settings.coat;
   }
 }

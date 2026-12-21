@@ -20,6 +20,7 @@ export const defaultSettings: AppSettings = {
   showStatusBubble: true,
   typingStatsEnabled: true,
   keyboardLayout: "65",
+  language: "auto",
   captureBackground: "green",
   streamGreenScreen: false,
   showTrayIcon: true,

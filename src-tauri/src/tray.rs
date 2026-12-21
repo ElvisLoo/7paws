@@ -1,9 +1,47 @@
-use crate::config::{save_settings, AppSettings};
+use crate::config::{save_settings, ui_language, AppSettings};
 use std::sync::{Arc, Mutex};
 use tauri::image::Image;
 use tauri::menu::{CheckMenuItem, Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::{AppHandle, Emitter, Listener, Manager};
+
+struct TrayLabels {
+    show_pet: &'static str,
+    lock_through: &'static str,
+    settings: &'static str,
+    nap: &'static str,
+    wake: &'static str,
+    quit: &'static str,
+}
+
+fn tray_labels(language: &str) -> TrayLabels {
+    match language {
+        "zh-CN" => TrayLabels {
+            show_pet: "显示小猫",
+            lock_through: "锁定鼠标穿透（Alt 解锁）",
+            settings: "设置…",
+            nap: "小憩片刻",
+            wake: "唤醒小猫",
+            quit: "退出",
+        },
+        "zh-TW" => TrayLabels {
+            show_pet: "顯示小貓",
+            lock_through: "鎖定滑鼠穿透（Alt 解鎖）",
+            settings: "設定…",
+            nap: "小憩片刻",
+            wake: "喚醒小貓",
+            quit: "結束",
+        },
+        _ => TrayLabels {
+            show_pet: "Show pet",
+            lock_through: "Lock mouse pass-through (Alt unlocks)",
+            settings: "Settings…",
+            nap: "Nap",
+            wake: "Wake up",
+            quit: "Quit",
+        },
+    }
+}
 
 fn toggle_window(app: &AppHandle) -> bool {
     let visible = !crate::main_window_is_visible(app);
@@ -18,32 +56,33 @@ fn toggle_window(app: &AppHandle) -> bool {
 
 pub fn setup_tray(app: &AppHandle, settings: Arc<Mutex<AppSettings>>) -> tauri::Result<()> {
     let initial_visible = crate::main_window_is_visible(app);
+    let (initial_locked, initial_show_tray, initial_language) = settings
+        .lock()
+        .map(|s| (s.click_through_locked, s.show_tray_icon, ui_language(&s)))
+        .unwrap_or((false, true, crate::config::system_ui_language()));
+    let labels = tray_labels(initial_language);
     let show_pet = CheckMenuItem::with_id(
         app,
         "toggle_show",
-        "显示小猫",
+        labels.show_pet,
         true,
         initial_visible,
         None::<&str>,
     )?;
-    let (initial_locked, initial_show_tray) = settings
-        .lock()
-        .map(|s| (s.click_through_locked, s.show_tray_icon))
-        .unwrap_or((false, true));
     let lock_through = CheckMenuItem::with_id(
         app,
         "toggle_lock_through",
-        "锁定鼠标穿透（Alt 解锁）",
+        labels.lock_through,
         true,
         initial_locked,
         None::<&str>,
     )?;
-    let open_menu = MenuItem::with_id(app, "open_menu", "设置…", true, None::<&str>)?;
+    let open_menu = MenuItem::with_id(app, "open_menu", labels.settings, true, None::<&str>)?;
     // Nap/wake are pure renderer commands; the frontend listens for the event
     // and calls the bundled cat, so no extra plugin or command is needed.
-    let nap = MenuItem::with_id(app, "nap_cat", "小憩片刻", true, None::<&str>)?;
-    let wake = MenuItem::with_id(app, "wake_cat", "唤醒小猫", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, "quit", "退出", true, None::<&str>)?;
+    let nap = MenuItem::with_id(app, "nap_cat", labels.nap, true, None::<&str>)?;
+    let wake = MenuItem::with_id(app, "wake_cat", labels.wake, true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, "quit", labels.quit, true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
 
     let menu = Menu::with_items(app, &[&show_pet, &lock_through, &nap, &wake, &open_menu, &sep, &quit])?;
@@ -51,12 +90,24 @@ pub fn setup_tray(app: &AppHandle, settings: Arc<Mutex<AppSettings>>) -> tauri::
 
     let sync_app = app.clone();
     let sync_lock = lock_through.clone();
+    let sync_show = show_pet.clone();
+    let sync_nap = nap.clone();
+    let sync_wake = wake.clone();
+    let sync_open = open_menu.clone();
+    let sync_quit = quit.clone();
     app.listen("cat-settings", move |event| {
         if let Ok(s) = serde_json::from_str::<AppSettings>(event.payload()) {
             let _ = sync_lock.set_checked(s.click_through_locked);
             if let Some(tray) = sync_app.tray_by_id("cat-tray") {
                 let _ = tray.set_visible(s.show_tray_icon);
             }
+            let labels = tray_labels(ui_language(&s));
+            let _ = sync_show.set_text(labels.show_pet);
+            let _ = sync_lock.set_text(labels.lock_through);
+            let _ = sync_nap.set_text(labels.nap);
+            let _ = sync_wake.set_text(labels.wake);
+            let _ = sync_open.set_text(labels.settings);
+            let _ = sync_quit.set_text(labels.quit);
         }
     });
 

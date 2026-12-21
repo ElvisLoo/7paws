@@ -516,6 +516,7 @@ fn update_settings(
         s.show_status_bubble = patch.show_status_bubble;
         s.typing_stats_enabled = patch.typing_stats_enabled;
         s.keyboard_layout = patch.keyboard_layout;
+        s.language = patch.language;
         s.capture_background = patch.capture_background;
         s.stream_green_screen = patch.stream_green_screen;
         s.show_tray_icon = patch.show_tray_icon;
@@ -801,7 +802,7 @@ fn show_settings_window_blocking(app: &AppHandle) {
         "settings",
         tauri::WebviewUrl::App("settings.html".into()),
     )
-    .title("7paws 设置")
+    .title("7paws")
     .inner_size(SETTINGS_WIDTH, SETTINGS_HEIGHT)
     .resizable(false)
     .decorations(false)
